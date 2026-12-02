@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -14,16 +15,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Android SDK build-tools and aidl
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y zip unzip openjdk-17-jdk
+
           sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+
           export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
           export PATH="$JAVA_HOME/bin:$PATH"
+
           java -version
 
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+
           mkdir -p "$SDK_ROOT/cmdline-tools"
+
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
             unzip -q cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
@@ -31,15 +38,35 @@ jobs:
             rm cmdline-tools.zip
           fi
 
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+
+          chmod +x "$SDKMANAGER"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
             "platforms;android-33" \
             "build-tools;33.0.2" \
             "build-tools;34.0.0" \
             "build-tools;37.0.0"
 
+          # Crear ruta compatible con versiones antiguas de Buildozer
+          mkdir -p "$SDK_ROOT/tools/bin"
+
+          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<EOF
+          #!/bin/bash
+          exec "$SDKMANAGER" "\$@"
+          EOF
+
+          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
+
+          # Verificar que Buildozer pueda encontrar sdkmanager
+          "$SDK_ROOT/tools/bin/sdkmanager" --version
+
+          # Copiar aidl a las versiones de Build Tools
           AIDL_BIN=$(find "$SDK_ROOT/build-tools" -name aidl -type f 2>/dev/null | head -n 1)
+
           if [ -n "$AIDL_BIN" ]; then
             for dir in "$SDK_ROOT"/build-tools/*/; do
               [ -f "${dir}aidl" ] || cp "$AIDL_BIN" "${dir}aidl"
@@ -50,7 +77,7 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME/bin:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME/bin:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/tools/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: Build with Buildozer
         uses: digreatbrian/buildozer-action@v2
