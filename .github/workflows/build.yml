@@ -18,6 +18,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y zip unzip openjdk-17-jdk
           sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
@@ -26,6 +30,7 @@ jobs:
             mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
             rm cmdline-tools.zip
           fi
+
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
@@ -33,6 +38,7 @@ jobs:
             "build-tools;33.0.2" \
             "build-tools;34.0.0" \
             "build-tools;37.0.0"
+
           AIDL_BIN=$(find "$SDK_ROOT/build-tools" -name aidl -type f 2>/dev/null | head -n 1)
           if [ -n "$AIDL_BIN" ]; then
             for dir in "$SDK_ROOT"/build-tools/*/; do
@@ -40,10 +46,11 @@ jobs:
               chmod +x "${dir}aidl"
             done
           fi
-          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> "$GITHUB_ENV"
+
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME/bin:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: Build with Buildozer
         uses: digreatbrian/buildozer-action@v2
