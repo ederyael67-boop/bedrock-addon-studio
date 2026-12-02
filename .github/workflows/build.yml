@@ -13,11 +13,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Android SDK build-tools (aidl)
+      - name: Install Android SDK build-tools and aidl
         run: |
           sudo apt-get update
           sudo apt-get install -y zip unzip
-          SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/android-sdk}"
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
@@ -30,10 +30,18 @@ jobs:
             "platform-tools" \
             "platforms;android-33" \
             "build-tools;33.0.2" \
+            "build-tools;34.0.0" \
             "build-tools;37.0.0"
+          AIDL_BIN=$(find "$SDK_ROOT/build-tools" -name aidl -type f 2>/dev/null | head -n 1)
+          if [ -n "$AIDL_BIN" ]; then
+            for dir in "$SDK_ROOT"/build-tools/*/; do
+              [ -f "${dir}aidl" ] || cp "$AIDL_BIN" "${dir}aidl"
+              chmod +x "${dir}aidl"
+            done
+          fi
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$SDK_ROOT/build-tools/33.0.2:$SDK_ROOT/build-tools/37.0.0" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: Build with Buildozer
         uses: digreatbrian/buildozer-action@v2
