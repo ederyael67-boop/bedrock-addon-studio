@@ -5,7 +5,7 @@ package.domain = org.edercraft
 source.dir = .
 source.include_exts = py,png,jpg,jpeg,webp,bmp,kv,atlas,json
 version = 1.0.0
-requirements = python3,kivy,pillow==10.4.0
+requirements = python3,kivy,pillow==10.4.0,charset-normalizer==3.3.2
 orientation = portrait
 fullscreen = 0
 android.permissions = WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE,INTERNET
