@@ -58,7 +58,7 @@ jobs:
         uses: digreatbrian/buildozer-action@v2
         with:
           python-version: '3.11'
-          buildozer-cmd: buildozer -v android debug
+          buildozer-cmd: buildozer android clean && buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
